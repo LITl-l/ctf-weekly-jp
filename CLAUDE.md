@@ -25,6 +25,14 @@ the digest to stdout. It posts nothing to Discord and needs no secrets. It is
 the fastest way to see whether a change actually works. `MAX_EVENTS=1` and
 `DAYS=n` narrow it.
 
+## Deploying
+
+Deployment uses Cloudflare's `cf` CLI, configured by `cloudflare.config.ts`.
+There is no `wrangler.toml`; `cf dev`, `cf build` and `cf deploy` do not read
+one. `wrangler` stays a devDependency only because `cf` delegates bundling of a
+plain Worker to it (needs Wrangler >= 4.163.0). Do not add Wrangler commands to
+scripts or docs. See ADR-0007.
+
 ## Layout
 
 ```

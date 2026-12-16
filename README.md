@@ -67,21 +67,26 @@ weight からのルールベース判定にフォールバックします（そ�
 
 ### 3. Cloudflare にデプロイ
 
+デプロイには Cloudflare の [`cf` CLI](https://developers.cloudflare.com/cf/) を使います。
+設定は `cloudflare.config.ts` にあり、`wrangler.toml` はありません。
+`cf` はこの Worker のビルドを Wrangler に委ねるため、`wrangler` は devDependency として残っています
+（`cf` からの委譲には Wrangler 4.163.0 以上が必要）。
+
 ```bash
-npm install
+npm ci
 
-# Cloudflare にログイン
-npm run wrangler -- login
+# Cloudflare にログイン（Wrangler のログインとは別に必要）
+npm run cf -- auth login
 
-# KV 名前空間を作り、出力された id を wrangler.toml に貼る
-npm run wrangler -- kv namespace create CONFIG
+# KV 名前空間を作り、出力された id を cloudflare.config.ts の CONFIG に貼る
+npm run cf -- kv namespaces create --title CONFIG
 
-# シークレットを登録
-npm run wrangler -- secret put AI_API_KEY
-npm run wrangler -- secret put DISCORD_WEBHOOK_URL
-npm run wrangler -- secret put DISCORD_PUBLIC_KEY   # Discord Developer Portal → General Information
+# 初回デプロイ。DISCORD_WEBHOOK_URL と DISCORD_PUBLIC_KEY は必須シークレットとして
+# 宣言してあるため、まだ存在しない Worker には --secrets-file で一緒に渡す必要がある
+npm run deploy -- --secrets-file <リポジトリ外のファイル>
 
-npm run deploy
+# AI_API_KEY（任意）や、以後のシークレット差し替え
+npm run cf -- workers secrets update AI_API_KEY --worker ctf-weekly-jp
 ```
 
 > `DISCORD_APP_ID` は Worker のシークレットとしては**不要**です。`src/` のどこからも
@@ -90,9 +95,12 @@ npm run deploy
 
 > `npx` を使わないのは意図的です。`npx` はローカルに無いパッケージをレジストリから
 > 取得して実行するため、CI やセットアップ手順に混ぜるとサプライチェーン上の穴になります。
-> `npm run wrangler` は `package-lock.json` で固定された `node_modules/.bin` の版だけを
+> `npm run cf` は `package-lock.json` で固定された `node_modules/.bin` の版だけを
 > 実行し、レジストリを参照しません。どうしても直接実行したい場合は
-> `npm exec --no -- wrangler ...`（未インストールなら取得せず失敗する）を使ってください。
+> `npm exec --no -- cf ...`（未インストールなら取得せず失敗する）を使ってください。
+
+ログは `npm run cf -- observability tail --worker ctf-weekly-jp` で流せます
+（`cloudflare.config.ts` で Workers Logs を有効にしてあります）。
 
 ### 4. スラッシュコマンドを登録し、アプリをサーバーに導入する
 
@@ -181,6 +189,7 @@ HTTP ステータスとプロバイダの応答本文（200文字まで）が種
 | [0004](docs/adr/0004-errors-as-values-zero-runtime-dependencies.md) | エラーは値、データは不変、実行時依存ゼロ |
 | [0005](docs/adr/0005-defer-multi-guild-and-richer-persistence.md) | 複数サーバー対応は延期（再検討の条件つき） |
 | [0006](docs/adr/0006-gemini-flash-lite-as-default-ai-provider.md) | 既定プロバイダは Gemini、モデルは思考予算の都合でバージョン固定 |
+| [0007](docs/adr/0007-deploy-with-cf-cli.md) | デプロイは Wrangler ではなく `cf` CLI で行う |
 
 ## 設計上の注意点
 

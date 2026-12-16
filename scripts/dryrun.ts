@@ -20,7 +20,7 @@ const config: DigestConfig = {
 
 const env = {
   CONFIG: undefined,
-  // Kept in step with wrangler.toml's [vars]. If these drifted, a key issued
+  // Kept in step with cloudflare.config.ts's env. If these drifted, a key issued
   // for the deployed provider would be posted to a different vendor entirely.
   AI_BASE_URL: process.env.AI_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta/openai/',
   AI_MODEL: process.env.AI_MODEL ?? 'gemini-3.5-flash-lite',
