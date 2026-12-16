@@ -107,7 +107,7 @@ export const applyConfigKey = (
 };
 
 /**
- * KV holds whatever was last written there — including by hand, via `wrangler kv`,
+ * KV holds whatever was last written there — including by hand, via `cf kv`,
  * or by an older schema. Nothing from storage is trusted; each key is checked
  * against the same table `/ctf config set` validates against, and anything that
  * fails falls back to its default rather than reaching `new Date(NaN)`.
