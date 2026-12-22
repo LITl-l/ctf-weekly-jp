@@ -45,6 +45,7 @@ src/difficulty.ts    Rule-based verdicts and difficulty labels
 src/ai.ts            OpenAI-compatible summariser
 src/render.ts        Japanese Discord embeds
 src/config.ts        KV-backed config, defaults and validation
+src/links.ts         /ctf links: default site list, KV-backed edits, rendering
 src/pipeline.ts      Composes the above
 src/discord/         Signature verification, webhook, slash commands
 src/index.ts         Worker entry: scheduled() + fetch(). The only impure shell.

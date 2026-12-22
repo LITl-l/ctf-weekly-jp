@@ -1,5 +1,15 @@
 import type { DiscordMessage, Env } from '../types';
 import { applyConfigKey, formatConfig, loadConfig, resetConfig, saveConfig } from '../config';
+import {
+  addSite,
+  buildCategoryEmbed,
+  buildLinksMessage,
+  findCategory,
+  loadLinks,
+  removeSite,
+  resetLinks,
+  saveLinks,
+} from '../links';
 import { runDigest } from '../pipeline';
 import { attemptAsync } from '../result';
 
@@ -29,6 +39,8 @@ export interface Interaction {
   readonly token: string;
   readonly application_id: string;
   readonly data?: { readonly name: string; readonly options?: ReadonlyArray<InteractionOption> };
+  /** Present only in a server. `permissions` is the invoking member's resolved bitfield, as a decimal string. */
+  readonly member?: { readonly permissions?: string };
 }
 
 const json = (body: unknown): Response =>
@@ -38,6 +50,13 @@ const ephemeral = (content: string): Response =>
   json({
     type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
     data: { content, flags: EPHEMERAL },
+  });
+
+/** Only the caller sees it unless they ask to share it with the channel. */
+const reply = (message: DiscordMessage, share: boolean): Response =>
+  json({
+    type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+    data: share ? message : { ...message, flags: EPHEMERAL },
   });
 
 const optionValue = (
@@ -114,6 +133,92 @@ const deliverDeferred = async (
   }
 };
 
+const ADMINISTRATOR = 1n << 3n;
+const MANAGE_GUILD = 1n << 5n;
+
+/**
+ * Discord can gate a whole top-level command by permission, but not a single
+ * subcommand, so `/ctf links add|remove|reset` checks the member here. Anyone
+ * outside a server, or with an unreadable bitfield, is refused.
+ */
+export const canManageLinks = (interaction: Interaction): boolean => {
+  const raw = interaction.member?.permissions;
+  if (raw === undefined || !/^\d+$/.test(raw)) return false;
+  const permissions = BigInt(raw);
+  return (permissions & (ADMINISTRATOR | MANAGE_GUILD)) !== 0n;
+};
+
+const LINKS_ADMIN_ONLY =
+  'サイトの追加・削除・リセットは、サーバーの「サーバー管理」権限を持つメンバーだけが使えます。';
+
+const handleLinks = async (
+  env: Env,
+  interaction: Interaction,
+  options: ReadonlyArray<InteractionOption> | undefined,
+): Promise<Response> => {
+  const sub = options?.[0];
+  if (!sub) return ephemeral('サブコマンドを指定してください（`show`、`add`、`remove`、`reset`）。');
+
+  if (sub.name === 'show') {
+    const category = optionValue(sub.options, 'category');
+    const share = optionValue(sub.options, 'share') === 'true';
+    return reply(buildLinksMessage(category, await loadLinks(env.CONFIG)), share);
+  }
+
+  if (!['add', 'remove', 'reset'].includes(sub.name)) {
+    return ephemeral(`不明なサブコマンド: ${sub.name}`);
+  }
+  if (!canManageLinks(interaction)) return ephemeral(LINKS_ADMIN_ONLY);
+
+  if (sub.name === 'reset') {
+    const reset = await resetLinks(env.CONFIG);
+    if (!reset.ok) return ephemeral(`❌ ${reset.error}`);
+    return ephemeral('サイト一覧を初期状態に戻しました。');
+  }
+
+  const categoryId = optionValue(sub.options, 'category');
+  const name = optionValue(sub.options, 'name');
+  if (!categoryId || name === undefined) return ephemeral('category と name を指定してください。');
+
+  const current = await loadLinks(env.CONFIG);
+
+  if (sub.name === 'add') {
+    const url = optionValue(sub.options, 'url');
+    if (url === undefined) return ephemeral('url を指定してください。');
+
+    const updated = addSite(current, categoryId, {
+      name,
+      url,
+      note: optionValue(sub.options, 'note'),
+    });
+    if (!updated.ok) return ephemeral(`❌ ${updated.error}`);
+
+    const saved = await saveLinks(env.CONFIG, updated.value);
+    if (!saved.ok) return ephemeral(`❌ ${saved.error}`);
+
+    const category = findCategory(categoryId, updated.value)!;
+    return reply(
+      { content: `✅ 「${name.trim()}」を ${category.label} に追加しました。`, embeds: [buildCategoryEmbed(category)] },
+      false,
+    );
+  }
+
+  const removed = removeSite(current, categoryId, name);
+  if (!removed.ok) return ephemeral(`❌ ${removed.error}`);
+
+  const saved = await saveLinks(env.CONFIG, removed.value.categories);
+  if (!saved.ok) return ephemeral(`❌ ${saved.error}`);
+
+  const category = findCategory(categoryId, removed.value.categories)!;
+  return reply(
+    {
+      content: `🗑️ 「${removed.value.removed.name}」を ${category.label} から削除しました。`,
+      embeds: [buildCategoryEmbed(category)],
+    },
+    false,
+  );
+};
+
 const handleConfig = async (
   env: Env,
   options: ReadonlyArray<InteractionOption> | undefined,
@@ -175,7 +280,9 @@ const route = async (
 
   if (sub?.name === 'config') return handleConfig(env, sub.options);
 
-  return ephemeral('サブコマンドを指定してください（`next` または `config`）。');
+  if (sub?.name === 'links') return handleLinks(env, interaction, sub.options);
+
+  return ephemeral('サブコマンドを指定してください（`next`、`config`、`links` のいずれか）。');
 };
 
 /**

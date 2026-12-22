@@ -78,9 +78,6 @@ npm ci
 # Cloudflare にログイン（Wrangler のログインとは別に必要）
 npm run cf -- auth login
 
-# KV 名前空間を作り、出力された id を cloudflare.config.ts の CONFIG に貼る
-npm run cf -- kv namespaces create --title CONFIG
-
 # 初回デプロイ。DISCORD_WEBHOOK_URL と DISCORD_PUBLIC_KEY は必須シークレットとして
 # 宣言してあるため、まだ存在しない Worker には --secrets-file で一緒に渡す必要がある
 npm run deploy -- --secrets-file <リポジトリ外のファイル>
@@ -88,6 +85,11 @@ npm run deploy -- --secrets-file <リポジトリ外のファイル>
 # AI_API_KEY（任意）や、以後のシークレット差し替え
 npm run cf -- workers secrets update AI_API_KEY --worker ctf-weekly-jp
 ```
+
+> KV 名前空間は自分で作る必要がありません。`cloudflare.config.ts` の `CONFIG` には id を
+> 書かず、初回デプロイで自動作成され、2回目以降はデプロイ済み Worker に紐づいている
+> 名前空間がそのまま使われます（[ADR-0009](docs/adr/0009-kv-namespace-without-id.md)）。
+> Worker を削除してからデプロイし直すと、空の名前空間が新しく作られる点だけ注意してください。
 
 > `DISCORD_APP_ID` は Worker のシークレットとしては**不要**です。`src/` のどこからも
 > 読んでいません。コマンド登録スクリプトがローカルの環境変数として使うだけなので、
@@ -129,6 +131,21 @@ Gateway に接続しないため、`bot` スコープは要りません。
 | `/ctf config show` | 現在の絞り込み条件を表示 |
 | `/ctf config set <key> <value>` | 条件を変更（KVに保存） |
 | `/ctf config reset` | 初期値に戻す |
+| `/ctf links show [category] [share]` | CTFで使う便利サイトの一覧を表示（既定は自分だけに表示。`share:True` でチャンネルに投稿） |
+| `/ctf links add <category> <name> <url> [note]` | サイトを追加（**サーバー管理権限が必要**、KVに保存） |
+| `/ctf links remove <category> <name>` | サイトを削除（**サーバー管理権限が必要**） |
+| `/ctf links reset` | Discordからの追加・削除を取り消し、初期一覧に戻す（**サーバー管理権限が必要**） |
+
+### 便利サイト一覧の編集
+
+初期一覧は `src/links.ts` の `LINK_CATEGORIES` にあります。サーバー管理（または管理者）権限を持つ
+メンバーは `/ctf links add` / `remove` で Discord から直接サイトを足し引きでき、その結果は設定と同じ
+KV（キー `links`）に保存されます。一度でも編集したカテゴリは KV の内容が使われ、触っていない
+カテゴリは `src/links.ts` の初期値のままです。`/ctf links reset` で KV の編集を消すと初期一覧に戻ります。
+
+カテゴリの追加・改名だけはコードの変更が必要です。`LINK_CATEGORIES` を直してデプロイし、
+選択肢を更新するため `npm run register` も再実行してください。Discord の文字数上限を超える
+初期一覧は `npm test` が、超える追加は `/ctf links add` がエラーで知らせます。
 
 ### 設定できる項目
 

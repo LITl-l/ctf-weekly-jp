@@ -4,7 +4,7 @@
  * Global commands can take up to an hour to propagate; set DISCORD_GUILD_ID
  * during development for instant registration in a single server.
  */
-export {};
+import { LINK_CATEGORIES, SITE_LIMITS } from '../src/links';
 
 const APP_ID = process.env.DISCORD_APP_ID;
 const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN;
@@ -18,6 +18,14 @@ if (!APP_ID || !BOT_TOKEN) {
 const SUB_COMMAND = 1;
 const SUB_COMMAND_GROUP = 2;
 const STRING = 3;
+const BOOLEAN = 5;
+
+/** Choices come from the code, so a category added in src/links.ts appears after `npm run register`. */
+const categoryOption = {
+  type: STRING,
+  name: 'category',
+  choices: LINK_CATEGORIES.map((category) => ({ name: category.label, value: category.id })),
+};
 
 const commands = [
   {
@@ -25,6 +33,70 @@ const commands = [
     description: '今週のCTF情報を取得・設定します',
     options: [
       { type: SUB_COMMAND, name: 'next', description: '今週のCTF一覧を今すぐ表示します' },
+      {
+        type: SUB_COMMAND_GROUP,
+        name: 'links',
+        description: 'CTFで使う便利サイトの一覧',
+        options: [
+          {
+            type: SUB_COMMAND,
+            name: 'show',
+            description: '便利サイトの一覧を表示します',
+            options: [
+              { ...categoryOption, description: '表示するカテゴリ（省略するとすべて）', required: false },
+              {
+                type: BOOLEAN,
+                name: 'share',
+                description: 'チャンネルの全員に見えるように投稿する（既定は自分だけに表示）',
+                required: false,
+              },
+            ],
+          },
+          {
+            type: SUB_COMMAND,
+            name: 'add',
+            description: 'サイトを追加します（サーバー管理権限が必要）',
+            options: [
+              { ...categoryOption, description: '追加先のカテゴリ', required: true },
+              {
+                type: STRING,
+                name: 'name',
+                description: 'サイト名',
+                required: true,
+                max_length: SITE_LIMITS.name,
+              },
+              {
+                type: STRING,
+                name: 'url',
+                description: 'URL（https:// から）',
+                required: true,
+                max_length: SITE_LIMITS.url,
+              },
+              {
+                type: STRING,
+                name: 'note',
+                description: '一言説明',
+                required: false,
+                max_length: SITE_LIMITS.note,
+              },
+            ],
+          },
+          {
+            type: SUB_COMMAND,
+            name: 'remove',
+            description: 'サイトを削除します（サーバー管理権限が必要）',
+            options: [
+              { ...categoryOption, description: '削除するサイトのカテゴリ', required: true },
+              { type: STRING, name: 'name', description: '削除するサイト名', required: true },
+            ],
+          },
+          {
+            type: SUB_COMMAND,
+            name: 'reset',
+            description: 'Discordからの追加・削除をすべて取り消して初期一覧に戻します（サーバー管理権限が必要）',
+          },
+        ],
+      },
       {
         type: SUB_COMMAND_GROUP,
         name: 'config',
