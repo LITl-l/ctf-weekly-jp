@@ -78,9 +78,6 @@ npm ci
 # Cloudflare にログイン（Wrangler のログインとは別に必要）
 npm run cf -- auth login
 
-# KV 名前空間を作り、出力された id を cloudflare.config.ts の CONFIG に貼る
-npm run cf -- kv namespaces create --title CONFIG
-
 # 初回デプロイ。DISCORD_WEBHOOK_URL と DISCORD_PUBLIC_KEY は必須シークレットとして
 # 宣言してあるため、まだ存在しない Worker には --secrets-file で一緒に渡す必要がある
 npm run deploy -- --secrets-file <リポジトリ外のファイル>
@@ -88,6 +85,11 @@ npm run deploy -- --secrets-file <リポジトリ外のファイル>
 # AI_API_KEY（任意）や、以後のシークレット差し替え
 npm run cf -- workers secrets update AI_API_KEY --worker ctf-weekly-jp
 ```
+
+> KV 名前空間は自分で作る必要がありません。`cloudflare.config.ts` の `CONFIG` には id を
+> 書かず、初回デプロイで自動作成され、2回目以降はデプロイ済み Worker に紐づいている
+> 名前空間がそのまま使われます（[ADR-0009](docs/adr/0009-kv-namespace-without-id.md)）。
+> Worker を削除してからデプロイし直すと、空の名前空間が新しく作られる点だけ注意してください。
 
 > `DISCORD_APP_ID` は Worker のシークレットとしては**不要**です。`src/` のどこからも
 > 読んでいません。コマンド登録スクリプトがローカルの環境変数として使うだけなので、

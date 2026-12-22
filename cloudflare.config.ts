@@ -24,11 +24,12 @@ export default defineConfig({
 			// can roll onto one that does not. See ADR-0006.
 			AI_MODEL: bindings.text("gemini-3.5-flash-lite"),
 			CTFTIME_USER_AGENT: bindings.text("ctf-weekly-jp/1.0 (+https://github.com/LITl-l/ctf-weekly-jp)"),
-			// Runtime config overrides written by /ctf config set.
-			// Create with: cf kv namespaces create --title CONFIG
-			CONFIG: bindings.kv({
-				id: "REPLACE_WITH_YOUR_KV_NAMESPACE_ID",
-			}),
+			// Runtime config (/ctf config set) and /ctf links edits.
+			// No id on purpose: `cf deploy` provisions resources by default, and for a
+			// KV binding without an id it reuses the namespace already bound as CONFIG
+			// on the deployed Worker, or creates one on the very first deploy. So the
+			// namespace id never has to live in this file. See ADR-0009.
+			CONFIG: bindings.kv(),
 			// Required secrets: cf refuses to deploy while these are unset.
 			// AI_API_KEY is deliberately absent: without it the digest falls back to
 			// rule-based verdicts, so it stays optional.
