@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import fixture from './fixtures/ctftime.json';
 import { handleInteraction, type Interaction } from '../src/discord/interactions';
+import { findCategory, LINK_CATEGORIES } from '../src/links';
 import type { Env } from '../src/types';
 
 const env = {
@@ -155,5 +156,40 @@ describe('handleInteraction', () => {
     );
     const body = (await response.json()) as { data: { content: string } };
     expect(body.data.content).toContain('設定を保存できません');
+  });
+
+  it('shows every link category to the caller only by default', async () => {
+    const response = await handleInteraction(command('links'), env, collector());
+    const body = (await response.json()) as {
+      type: number;
+      data: { flags?: number; embeds: ReadonlyArray<{ title: string }> };
+    };
+    expect(body.type).toBe(4);
+    expect(body.data.flags).toBe(64);
+    expect(body.data.embeds.map((embed) => embed.title)).toEqual(
+      LINK_CATEGORIES.map((category) => category.label),
+    );
+  });
+
+  it('narrows the links to one category', async () => {
+    const response = await handleInteraction(
+      command('links', [{ name: 'category', type: 3, value: 'crypto' }]),
+      env,
+      collector(),
+    );
+    const body = (await response.json()) as { data: { embeds: ReadonlyArray<{ title: string }> } };
+    expect(body.data.embeds).toHaveLength(1);
+    expect(body.data.embeds[0]!.title).toBe(findCategory('crypto')!.label);
+  });
+
+  it('posts the links for the whole channel when asked to share', async () => {
+    const response = await handleInteraction(
+      command('links', [{ name: 'share', type: 5, value: true }]),
+      env,
+      collector(),
+    );
+    const body = (await response.json()) as { data: { flags?: number; embeds: unknown[] } };
+    expect(body.data.flags).toBeUndefined();
+    expect(body.data.embeds.length).toBeGreaterThan(0);
   });
 });

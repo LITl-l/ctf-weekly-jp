@@ -1,5 +1,6 @@
 import type { DiscordMessage, Env } from '../types';
 import { applyConfigKey, formatConfig, loadConfig, resetConfig, saveConfig } from '../config';
+import { buildLinksMessage } from '../links';
 import { runDigest } from '../pipeline';
 import { attemptAsync } from '../result';
 
@@ -38,6 +39,13 @@ const ephemeral = (content: string): Response =>
   json({
     type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
     data: { content, flags: EPHEMERAL },
+  });
+
+/** Only the caller sees it unless they ask to share it with the channel. */
+const reply = (message: DiscordMessage, share: boolean): Response =>
+  json({
+    type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+    data: share ? message : { ...message, flags: EPHEMERAL },
   });
 
 const optionValue = (
@@ -175,7 +183,13 @@ const route = async (
 
   if (sub?.name === 'config') return handleConfig(env, sub.options);
 
-  return ephemeral('サブコマンドを指定してください（`next` または `config`）。');
+  if (sub?.name === 'links') {
+    const category = optionValue(sub.options, 'category');
+    const share = optionValue(sub.options, 'share') === 'true';
+    return reply(buildLinksMessage(category), share);
+  }
+
+  return ephemeral('サブコマンドを指定してください（`next`、`config`、`links` のいずれか）。');
 };
 
 /**

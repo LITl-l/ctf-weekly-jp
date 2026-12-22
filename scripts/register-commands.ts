@@ -4,7 +4,7 @@
  * Global commands can take up to an hour to propagate; set DISCORD_GUILD_ID
  * during development for instant registration in a single server.
  */
-export {};
+import { LINK_CATEGORIES } from '../src/links';
 
 const APP_ID = process.env.DISCORD_APP_ID;
 const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN;
@@ -18,6 +18,7 @@ if (!APP_ID || !BOT_TOKEN) {
 const SUB_COMMAND = 1;
 const SUB_COMMAND_GROUP = 2;
 const STRING = 3;
+const BOOLEAN = 5;
 
 const commands = [
   {
@@ -25,6 +26,29 @@ const commands = [
     description: '今週のCTF情報を取得・設定します',
     options: [
       { type: SUB_COMMAND, name: 'next', description: '今週のCTF一覧を今すぐ表示します' },
+      {
+        type: SUB_COMMAND,
+        name: 'links',
+        description: 'CTFで使う便利サイトの一覧を表示します',
+        options: [
+          {
+            type: STRING,
+            name: 'category',
+            description: '表示するカテゴリ（省略するとすべて）',
+            required: false,
+            choices: LINK_CATEGORIES.map((category) => ({
+              name: category.label,
+              value: category.id,
+            })),
+          },
+          {
+            type: BOOLEAN,
+            name: 'share',
+            description: 'チャンネルの全員に見えるように投稿する（既定は自分だけに表示）',
+            required: false,
+          },
+        ],
+      },
       {
         type: SUB_COMMAND_GROUP,
         name: 'config',

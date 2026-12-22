@@ -129,6 +129,14 @@ Gateway に接続しないため、`bot` スコープは要りません。
 | `/ctf config show` | 現在の絞り込み条件を表示 |
 | `/ctf config set <key> <value>` | 条件を変更（KVに保存） |
 | `/ctf config reset` | 初期値に戻す |
+| `/ctf links [category] [share]` | CTFで使う便利サイトの一覧を表示（既定は自分だけに表示。`share:True` でチャンネルに投稿） |
+
+### 便利サイト一覧の編集
+
+`/ctf links` に出るサイトは `src/links.ts` の `LINK_CATEGORIES` にまとめてあります。
+サイトの追加・削除・説明の変更はこのファイルを直してデプロイするだけで反映されます。
+カテゴリを追加・改名したときは、選択肢を更新するため `npm run register` も再実行してください。
+Discord の文字数上限を超える編集は `npm test` が失敗して知らせます。
 
 ### 設定できる項目
 
