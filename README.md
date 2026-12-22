@@ -129,14 +129,21 @@ Gateway に接続しないため、`bot` スコープは要りません。
 | `/ctf config show` | 現在の絞り込み条件を表示 |
 | `/ctf config set <key> <value>` | 条件を変更（KVに保存） |
 | `/ctf config reset` | 初期値に戻す |
-| `/ctf links [category] [share]` | CTFで使う便利サイトの一覧を表示（既定は自分だけに表示。`share:True` でチャンネルに投稿） |
+| `/ctf links show [category] [share]` | CTFで使う便利サイトの一覧を表示（既定は自分だけに表示。`share:True` でチャンネルに投稿） |
+| `/ctf links add <category> <name> <url> [note]` | サイトを追加（**サーバー管理権限が必要**、KVに保存） |
+| `/ctf links remove <category> <name>` | サイトを削除（**サーバー管理権限が必要**） |
+| `/ctf links reset` | Discordからの追加・削除を取り消し、初期一覧に戻す（**サーバー管理権限が必要**） |
 
 ### 便利サイト一覧の編集
 
-`/ctf links` に出るサイトは `src/links.ts` の `LINK_CATEGORIES` にまとめてあります。
-サイトの追加・削除・説明の変更はこのファイルを直してデプロイするだけで反映されます。
-カテゴリを追加・改名したときは、選択肢を更新するため `npm run register` も再実行してください。
-Discord の文字数上限を超える編集は `npm test` が失敗して知らせます。
+初期一覧は `src/links.ts` の `LINK_CATEGORIES` にあります。サーバー管理（または管理者）権限を持つ
+メンバーは `/ctf links add` / `remove` で Discord から直接サイトを足し引きでき、その結果は設定と同じ
+KV（キー `links`）に保存されます。一度でも編集したカテゴリは KV の内容が使われ、触っていない
+カテゴリは `src/links.ts` の初期値のままです。`/ctf links reset` で KV の編集を消すと初期一覧に戻ります。
+
+カテゴリの追加・改名だけはコードの変更が必要です。`LINK_CATEGORIES` を直してデプロイし、
+選択肢を更新するため `npm run register` も再実行してください。Discord の文字数上限を超える
+初期一覧は `npm test` が、超える追加は `/ctf links add` がエラーで知らせます。
 
 ### 設定できる項目
 
